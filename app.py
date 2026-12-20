@@ -101,4 +101,64 @@ st.sidebar.header("🔧 Inputs")
 crop = st.sidebar.selectbox("Crop", CROPS)
 avail = sorted(hist_all[hist_all.crop == crop].district.unique())
 district = st.sidebar.selectbox("District", avail)
-year = st.sidebar.slider("Forecast year", 2023, 2030,
+year = st.sidebar.slider("Forecast year", 2023, 2030, 2026)
+use_avg = st.sidebar.checkbox("Use average season (2013-22)", value=True)
+override = {}
+if not use_avg:
+    st.sidebar.markdown("**Monsoon scenario**")
+    for k, lab in LABELS.items():
+        lo, hi = RANGES[k]
+        default = float(min(max(round(float(clim.loc[district, k]), 1), lo), hi))
+        override[k] = st.sidebar.slider(lab, float(lo), float(hi), default, key=f"{k}_{district}_{crop}")
+
+if final[crop]["name"].startswith("Baseline"):
+    st.sidebar.warning("For this crop weather did not improve forecasts, so weather sliders have no effect.")
+
+# ------------------------------------------------------------------ predictions
+r = predict_yield(district, crop, year, **override)
+h = hist_all[(hist_all.district == district) & (hist_all.crop == crop)].sort_values("year")
+avg = float(h.yield_kgha.mean())
+delta = (r["pred"] / avg - 1) * 100
+cls, arrow = ("up", "▲") if delta >= 0 else ("down", "▼")
+
+st.markdown(f"""
+<div class="cards">
+  <div class="card">
+    <div class="label">Predicted yield · {year}</div>
+    <div class="value">{r['pred']:,.0f} <span class="unit">kg/ha</span></div>
+    <div class="sub {cls}">{arrow} {abs(delta):.1f}% vs historical average</div>
+  </div>
+  <div class="card c2">
+    <div class="label">80% likely range</div>
+    <div class="value">{r['low80']:,.0f} - {r['high80']:,.0f}</div>
+    <div class="sub" style="color:#6b7a70;">{crop} · {district}</div>
+  </div>
+  <div class="card c3">
+    <div class="label">1998-2022 average</div>
+    <div class="value">{avg:,.0f} <span class="unit">kg/ha</span></div>
+    <div class="sub" style="color:#6b7a70;">Observed district yield</div>
+  </div>
+</div>
+""", unsafe_allow_html=True)
+
+# ------------------------------------------------------------------ chart
+st.markdown('<div class="section-title">📈 Yield history and forecast</div>', unsafe_allow_html=True)
+fy = list(range(2023, 2031))
+fcast = pd.DataFrame([predict_yield(district, crop, y, **override) for y in fy])
+
+fig, ax = plt.subplots(figsize=(10, 4))
+fig.patch.set_facecolor("white"); ax.set_facecolor("white")
+ax.plot(h.year, h.yield_kgha, "o-", color="#2e7d32", lw=2.2, ms=5, label="Actual")
+ax.plot(fy, fcast.pred, "o--", color="#ef6c00", lw=2.2, ms=5, label="Forecast")
+ax.fill_between(fy, fcast.low80, fcast.high80, color="#ffa726", alpha=0.25, label="80% interval")
+ax.axvline(year, color="#9e9e9e", ls=":", lw=1.5)
+ax.grid(True, color="#e6ece8", lw=0.8)
+for s in ("top", "right"):
+    ax.spines[s].set_visible(False)
+ax.set_ylabel("Yield (kg/ha)"); ax.set_title(f"{crop} - {district}", fontsize=13, fontweight="bold", color="#1b3a22")
+ax.legend(frameon=False)
+fig.tight_layout()
+st.pyplot(fig)
+
+st.markdown('<div class="foot">Decision-support estimates based on historical weather and yield data, not a guarantee.</div>',
+            unsafe_allow_html=True)
