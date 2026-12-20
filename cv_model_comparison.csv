@@ -1,0 +1,17 @@
+crop,model,MAPE,RMSE,R2
+Rice,Baseline (district+trend),15.0,397.16,0.48
+Rice,Ridge,15.07,421.21,0.41
+Rice,ElasticNet,16.18,444.48,0.35
+Rice,PLS (2 comp),14.27,403.01,0.46
+Rice,RandomForest,15.25,414.34,0.43
+Rice,GradBoost,15.14,436.64,0.37
+Soyabean,Baseline (district+trend),17.62,389.13,-0.02
+Soyabean,Ridge,18.68,411.36,-0.14
+Soyabean,ElasticNet,19.71,424.59,-0.21
+Soyabean,PLS (2 comp),17.35,392.9,-0.04
+Soyabean,RandomForest,17.4,384.1,0.01
+Soyabean,GradBoost,17.6,383.34,0.01
+Rice,Fixed-effects OLS,15.76,442.47,0.35
+Rice,Mixed (district RE),15.84,442.04,0.36
+Soyabean,Fixed-effects OLS,18.29,394.48,-0.05
+Soyabean,Mixed (district RE),17.76,383.88,0.01
