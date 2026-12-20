@@ -43,7 +43,7 @@ st.markdown(CSS, unsafe_allow_html=True)
 # ------------------------------------------------------------------ load model + data
 @st.cache_resource
 def load():
-    return joblib.load("model_bundle.joblib")
+    return joblib.load("model_bundle (1).joblib")
 
 B = load()
 final, clim, DISTS, CROPS = B["final"], B["clim"], B["DISTS"], B["CROPS"]
